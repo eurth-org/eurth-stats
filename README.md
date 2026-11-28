@@ -8,7 +8,7 @@ The rules every Eurth tool follows are in the handbook, [`node_modules/@eurth/st
 
 ## Use
 
-Open the checker and type the numbers you have: population, area, GDP (nominal and PPP), real GDP growth, life expectancy, fertility rate, urban share, capital population, active military, and military and government spending as shares of GDP. Every box is optional, and numbers can be written as people write them: `48,200,000`, `48.2 million`, `1.94 trillion`, `512k`.
+Open the checker and type the numbers you have: population, area, GDP (nominal and PPP), real GDP growth, life expectancy, fertility rate, urban share, capital population, active military, and military and government spending as shares of GDP. Every box is optional, and numbers can be written as people write them: `48,200,000`, `48.2 million`, `1.94 trillion`, `512k`. Random fills in a nation built on a real country's numbers, to take apart.
 
 Each check shows your value on a range bar among real countries, a verdict, and one sentence of why with a real country for scale:
 
@@ -18,9 +18,9 @@ Each check shows your value on a range bar among real countries, a verdict, and 
 
 Where a number depends on how rich or how big a country is, your nation is compared with real countries of similar income, population or area. From fertility and life expectancy Stats also draws an estimated population pyramid.
 
-To take a result away: copy the link (it holds every number), the results card or the written description; download the card as PNG, WebP or SVG in six sizes, or the checks as CSV; or save your nation's profile file to carry it to the next Eurth tool. Nothing is stored in the browser.
+To take a result away: copy the link (it holds every number), the results card, the written description or the whole result as Markdown; download the card as SVG, PNG or WebP in six sizes; export the checks as Markdown or CSV; or save your nation's profile file to carry it to the next Eurth tool. Nothing is stored in the browser.
 
-The pages: the Checker, Examples (eight fictional nations, one for each kind of verdict), the Guide (what makes each number believable), the Glossary, and Data (sources, licences and how the ranges were made).
+The pages: the Checker, Examples (eight fictional nations, one for each kind of verdict), the Guide (what makes each number believable), the Glossary, and Data (sources, licences and how the ranges were made). Their pictures are drawn when the site is built, by the checker's own code, and each opens the same numbers in the checker.
 
 ## The real-world data
 
@@ -38,7 +38,7 @@ Node 22.23 or later (CI runs on Node 26).
 ```sh
 npm install          # then commit package-lock.json
 npm run dev          # the site while you work
-npm run check        # types
+npm run check        # types: astro check for pages, svelte-check for components
 npm run build        # the static site, into dist/
 npm test             # the engine's tests and the suite's checks (they read dist/, so build first)
 npm run axe          # accessibility: every page, both themes
@@ -61,16 +61,20 @@ Where things live:
 | The estimated population pyramid | `src/stats/pyramid.ts` |
 | The link (`?v=1&p=…`) | `src/stats/link.ts` |
 | The profile's `stats` section | `src/stats/profile.ts` |
-| The written description, the CSV, the results card | `src/stats/describe.ts`, `csv.ts`, `card.ts` |
+| The written description, the Markdown, the CSV, the results card | `src/stats/describe.ts`, `markdown.ts`, `csv.ts`, `card.ts` |
+| A random nation, for the Random button | `src/stats/random.ts` |
+| Pictures for the written pages: a check, a pyramid, a tile | `src/stats/figures.ts`, `src/content/show.ts` |
 | Example nations | `src/stats/examples.ts` |
 | The glossary's terms | `src/content/glossary.ts` |
+| Stats' own mark: a gauge with the Eurth yurt under it | `src/assets/mark.svg` |
+| Every page's wrapper: the mark and the lines of "With thanks" | `src/ui/Shell.astro` |
 | The checker itself, the range bar and the pyramid | `src/ui/` |
 | The pages | `src/pages/` |
 | Building the snapshot | `tools/build-snapshot.mjs` |
 | The tool's name, address and pages (build time only) | `eurth.config.mjs` |
 | The moment the door opens | `LAUNCH_AT` |
 
-The engine in `src/stats/` is plain TypeScript with no page in it: a nation is data, and one function turns it into a report. The checker, the Examples page, the guide's tables, the Data page, the sharing image and the tests all use that one function. Every verdict boundary is tested against the snapshot, with the expected ranges worked out in the test independently of the engine (`tests/boundaries.test.ts`).
+The engine in `src/stats/` is plain TypeScript with no page in it: a nation is data, and one function turns it into a report. The checker, the Examples page, the guide's tables and pictures, the glossary's pictures, the Data page, the sharing image and the tests all use that one function. Every verdict boundary is tested against the snapshot, with the expected ranges worked out in the test independently of the engine (`tests/boundaries.test.ts`).
 
 ## Deployment
 

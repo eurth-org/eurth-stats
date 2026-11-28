@@ -1,0 +1,26 @@
+---
+// A picture from src/content/show.ts as a figure: it opens the same numbers in the checker, and
+// a check's verdict stands before the caption as a word, with an icon for the two ends.
+import Figure from '@eurth/style/components/Figure.astro';
+import type { Shown, ShownCheck } from '../content/show';
+
+interface Props {
+  shown: Shown | ShownCheck;
+  caption: string;
+}
+const { shown, caption } = Astro.props;
+const verdict = 'verdict' in shown ? shown.verdict : undefined;
+const word = 'word' in shown ? shown.word : '';
+---
+
+{
+  verdict === 'stretch' ? (
+    <Figure caption={`${word}. ${caption}`}>
+      <a href={shown.href}><img src={shown.src} alt={shown.alt} width={shown.width} height={shown.height} loading="lazy" /></a>
+    </Figure>
+  ) : (
+    <Figure caption={caption} verdict={verdict === 'plausible' ? 'good' : verdict === 'unlikely' ? 'bad' : undefined} verdictLabel={word ? `${word}.` : undefined}>
+      <a href={shown.href}><img src={shown.src} alt={shown.alt} width={shown.width} height={shown.height} loading="lazy" /></a>
+    </Figure>
+  )
+}

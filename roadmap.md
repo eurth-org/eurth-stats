@@ -6,11 +6,13 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 ## Where to pick up
 
-**15 November 2026.** Version 1 is built and waiting for its door. Every check passes, locally and in GitHub's CI: types, the build, 876 tests (every verdict boundary against the snapshot, and the suite's contrast, privacy, security-header, no-spoiler, page and launch checks), axe on all pages in both themes (locally also with results showing), the smoke test in real Chrome, and Lighthouse. CI's deploy step is skipped until the door opens, as the handbook asks; nothing is deployed anywhere.
+**28 November 2026.** Version 1.1.0 is built and waiting for its door. The handbook moved from `@eurth/style` 1.1.0 to 1.11.0 after version 1.0.0 was built, and 1.1.0 brings Stats up to it: every point of the adoption issue (eurth-org/eurth-stats#1) is done. Every check passes locally: types (`astro check` and `svelte-check`), the build, 920 tests (every verdict boundary against the snapshot, and all of the suite's checks, the "adopted" ones included), axe on all pages in both themes (also with results and an error showing, at desktop and phone width), and the smoke test in real Chrome. The launch was rehearsed: built as it will be at the door's time, tested, and `wrangler deploy --dry-run`. Nothing is deployed anywhere, as the handbook asks.
+
+Before picking this up again: `git pull`, `npm ci`, and read `node_modules/@eurth/style/roadmap.md` for anything the handbook has gained since 1.11.0. The nightly run updates the packages by itself, but only this repository can do the work a new rule asks for.
 
 Still to do before the door:
 
-- **A review by Stijn.** Nothing has been reviewed yet, so the feedback log is empty.
+- **A review by Stijn.** Nothing has been reviewed by a person yet.
 - **On 13 December,** see that the launch workflow starts at 22:30 UTC; if it hasn't by 22:45, run it by hand from the Actions tab. After the launch, delete `.github/workflows/launch.yml`.
 
 For Stijn to decide or pass on:
@@ -31,7 +33,24 @@ For Stijn to decide or pass on:
 - **Capital populations** from a proper source, so a capital can be compared with capitals.
 - **General-government spending** in place of central government, with the IMF's permission or from another open source.
 - **More checks:** energy use, literacy, unemployment, trade as a share of GDP, infant mortality.
-- **Results first on a phone:** on a narrow screen the twelve boxes come before the results; a jump link or a sticky summary would help.
+- **Results first on a phone:** on a narrow screen the four cards of numbers come before the results; a jump link or a sticky summary would help.
+- **Wikitext for IIWiki** as a third format in the Export card: the checks as a wikitable.
+- **The pictures on written pages in the reader's theme:** they are drawn in Night, like the results card, also on the light theme.
+
+## 28 November 2026: 1.1.0, onto the handbook of `@eurth/style` 1.11.0
+
+Built before the door opens, so this is what goes live on 14 December 2026.
+
+- **A mark of its own:** a gauge with the Eurth yurt under it, the dot resting in the typical band. It stands in front of the name on every page, and it is the favicon, the home-screen icon and the mark on the sharing image.
+- **Sections:** the twelve numbers in four numbered cards (Land and people, Lives, Economy, Armed forces), and one card for each thing the results show, each under a heading with an icon.
+- **Random,** in place of the Example button: a nation built on one real country's row of the snapshot, moved a little, with one number pushed out of line in a roll out of three. It asks once before replacing typed numbers. Start again warns the same way.
+- **Save & share:** one card with Copy link, Share, Copy picture, Copy description, Copy Markdown and the profile's Load and Save, and a line saying where a nation lives.
+- **Export:** a second card with the result as text: Markdown first (a summary, the checks as a table, the link back), then CSV, each to read, copy or download.
+- **The results card on the page,** with its own downloads beside it in a row that begins "Download as": SVG, PNG and WebP, in six sizes. A browser that can't make WebP now gets a PNG named as one, and is told.
+- **Written pages with pictures,** drawn at build time by the checker's own code: the guide has a bar with its parts named and six pairs that hold one number still and change its peers; the glossary's terms are cards, 21 of them with a small bar or pyramid; the examples are tiles; the data page shows a worked check. Each picture opens the same numbers in the checker.
+- **With thanks:** the footer names the World Bank's and SIPRI's data, on every page.
+- **line-md icons:** the icon beside the nation's name follows the worst verdict and draws itself when that changes; the download buttons draw theirs.
+- **From the suite, by itself:** the blue bars, "With thanks", the scroll line, the share window with More.
 
 ## 15 November 2026: 1.0.0, built and waiting for its door
 
@@ -59,4 +78,5 @@ The first version. It goes live when its door opens on 14 December 2026.
 - **A score out of 100.** Three words and a reason say more than a number, and a single score invites gaming it.
 - **Verdicts on size.** A big or a small nation is a choice about the story, so population, area and GDP only get a country to picture them by.
 - **A "Check my nation" button.** The mock-up had one; results follow the typing instead, as in the other tools.
+- **An Example button.** Random took its place in the toolbar in 1.1.0; the eight example nations are on the Examples page, each a tile that opens in the checker.
 - **Browser storage or accounts.** A nation lives in its link or its profile file; nothing is stored.

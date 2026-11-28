@@ -175,6 +175,46 @@ export const INPUTS: readonly InputSpec[] = [
 
 export const INPUT_KEYS: readonly InputKey[] = INPUTS.map((spec) => spec.key);
 
+export interface InputSection {
+  /** A short id for the section's heading. */
+  id: string;
+  title: string;
+  /** A line under the heading: what these numbers are. */
+  help: string;
+  keys: readonly InputKey[];
+}
+
+/**
+ * The inputs in the sections the page shows them in: numbers that belong
+ * together share a card. Every input is in exactly one section.
+ */
+export const INPUT_SECTIONS: readonly InputSection[] = [
+  {
+    id: 'people',
+    title: 'Land and people',
+    help: 'How many people, on how much land, and where they live.',
+    keys: ['population', 'area', 'urbanShare', 'capitalPopulation'],
+  },
+  {
+    id: 'lives',
+    title: 'Lives',
+    help: 'How long people live and how many children they have. Together these two draw the population pyramid.',
+    keys: ['lifeExpectancy', 'fertility'],
+  },
+  {
+    id: 'economy',
+    title: 'Economy',
+    help: 'The size of the economy, how fast it grows, and how much of it the government spends.',
+    keys: ['gdp', 'gdpPpp', 'growth', 'governmentSpending'],
+  },
+  {
+    id: 'forces',
+    title: 'Armed forces',
+    help: 'How many serve, and what they cost.',
+    keys: ['military', 'militarySpending'],
+  },
+];
+
 const SPECS = new Map<InputKey, InputSpec>(INPUTS.map((spec) => [spec.key, spec]));
 
 export function inputSpec(key: InputKey): InputSpec {

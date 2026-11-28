@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   INPUTS,
   INPUT_KEYS,
+  INPUT_SECTIONS,
   NAME_MAX,
   cleanInputs,
   cleanName,
@@ -136,5 +137,23 @@ describe('nations', () => {
     expect(withInput(second, 'population', undefined)).toEqual({ area: 50 });
     expect(withInput(second, 'area', -1)).toEqual({ population: 100 });
     expect(countInputs(second)).toBe(2);
+  });
+});
+
+describe('the sections the inputs are shown in', () => {
+  it('hold every input exactly once', () => {
+    const keys = INPUT_SECTIONS.flatMap((section) => section.keys);
+    expect([...keys].sort()).toEqual([...INPUT_KEYS].sort());
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('each have an id for the heading, a title and a line of help', () => {
+    expect(new Set(INPUT_SECTIONS.map((section) => section.id)).size).toBe(INPUT_SECTIONS.length);
+    for (const section of INPUT_SECTIONS) {
+      expect(section.id).toMatch(/^[a-z]+$/);
+      expect(section.title.length).toBeGreaterThan(3);
+      expect(section.help.endsWith('.')).toBe(true);
+      expect(section.keys.length).toBeGreaterThanOrEqual(2);
+    }
   });
 });

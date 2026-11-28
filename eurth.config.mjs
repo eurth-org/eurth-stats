@@ -3,6 +3,7 @@
 // <script>: it pulls in the list of every Eurth tool, and browser code must not carry that
 // (HANDBOOK.md, Launch). Hand the component what it needs as props instead.
 import { defineSite } from '@eurth/style/build';
+import { faDatabase } from '@fortawesome/free-solid-svg-icons';
 
 export const site = defineSite({
   // The subdomain, and the tool's id in @eurth/style's tools.json.
@@ -19,12 +20,13 @@ export const site = defineSite({
     { href: '/examples/', label: 'Examples' },
     { href: '/guide/', label: 'Guide' },
     { href: '/glossary/', label: 'Glossary' },
-    { href: '/data/', label: 'Data' },
+    // The usual pages have an icon already; this one is Stats' own.
+    { href: '/data/', label: 'Data', icon: faDatabase },
   ],
   repo: 'https://github.com/eurth-org/eurth-stats',
   category: 'UtilitiesApplication',
   ogAlt:
-    'Stats, the plausibility checker by Eurth, at stats.eurth.org: the Eurth yurt beside six range bars, four marked plausible with a tick and two marked a stretch with a warning sign.',
+    'Stats, the plausibility checker by Eurth, at stats.eurth.org: its mark, a gauge with the Eurth yurt under it, beside six range bars, four marked plausible with a tick and two marked a stretch with a warning sign.',
   llms: [
     '## What Stats does',
     '',
@@ -32,5 +34,6 @@ export const site = defineSite({
     '- Each check gets a verdict: Plausible (inside the middle 90% of comparable real countries), Stretch (outside it, but a real country is further out) or Unlikely (beyond every comparable real country, or impossible).',
     '- The real-world ranges come from a dated snapshot of open data (World Bank World Development Indicators, CC BY 4.0; SIPRI for military spending). The Data page lists every source.',
     '- A nation lives in its link: every number is in the query string, so a link can be shared and opened again.',
+    '- Results can be taken away as a picture (SVG, PNG, WebP), as Markdown or CSV, or in the nation’s profile file for the other Eurth tools.',
   ].join('\n'),
 });

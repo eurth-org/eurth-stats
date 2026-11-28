@@ -19,6 +19,8 @@ export interface CardPalette {
   muted: string;
   line: string;
   lineStrong: string;
+  /** eurth-blue: what is chosen or counted, here the pyramid's bars. */
+  accent: string;
   plausible: string;
   stretch: string;
   unlikely: string;
@@ -39,6 +41,7 @@ export function cardPalette(theme: 'dark' | 'light' = 'dark'): CardPalette {
     muted: pick('ink-muted'),
     line: pick('line'),
     lineStrong: pick('line-strong'),
+    accent: pick('accent-fill'),
     plausible: pick('success-text'),
     stretch: pick('caution-text'),
     unlikely: pick('danger-text'),
@@ -60,22 +63,23 @@ export interface CardOptions {
   host?: string;
 }
 
-const SANS = 'system-ui, Arial, sans-serif';
-const MONO = 'ui-monospace, Menlo, monospace';
+export const SANS = 'system-ui, Arial, sans-serif';
+export const MONO = 'ui-monospace, Menlo, monospace';
 
-function escape(text: string): string {
+export function escape(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 /** Text cut to fit a width, by a rough count of how wide letters run. */
-function fit(text: string, width: number, size: number, wide = 0.56): string {
+export function fit(text: string, width: number, size: number, wide = 0.56): string {
   const room = Math.max(1, Math.floor(width / (size * wide)));
   return text.length <= room ? text : `${text.slice(0, Math.max(1, room - 1)).trimEnd()}…`;
 }
 
-const round = (value: number): number => Math.round(value * 10) / 10;
+export const round = (value: number): number => Math.round(value * 10) / 10;
 
-function icon(definition: IconDefinition, x: number, y: number, size: number, fill: string): string {
+/** A Font Awesome icon as an SVG path, `size` tall, with its top left corner at x, y. */
+export function icon(definition: IconDefinition, x: number, y: number, size: number, fill: string): string {
   const [, height, , , path] = definition.icon;
   const scale = size / height;
   const d = Array.isArray(path) ? path.join(' ') : path;

@@ -1,14 +1,28 @@
 ---
 // The guide: what makes a nation's numbers believable, one number at a time, with sources and
 // the day it was last brought up to date. Every figure in the text is worked out from the
-// snapshot when the site is built, so the words and the checker can't drift apart.
+// snapshot when the site is built, and every picture is drawn by the checker's own code, so the
+// words, the pictures and the checker can't drift apart.
 import { article, ref, wikipedia } from '@eurth/style/build';
-import Page from '@eurth/style/components/Page.astro';
+import Figure from '@eurth/style/components/Figure.astro';
+import Line from '@eurth/style/components/Line.astro';
+import Note from '@eurth/style/components/Note.astro';
+import PageHead from '@eurth/style/components/PageHead.astro';
+import Toc from '@eurth/style/components/Toc.astro';
+import { lineEdit } from '@eurth/style/line';
 import { site } from '../../eurth.config.mjs';
-import { checkSpec, type CheckId } from '../stats/check';
+import { showCheck, showPyramid } from '../content/show';
+import { cardSvg } from '../stats/card';
+import { checkNation, checkSpec, type CheckId } from '../stats/check';
+import { shortDescription } from '../stats/describe';
+import { findExample } from '../stats/examples';
+import { ANATOMY_ALT, anatomyFigure, pictureUrl } from '../stats/figures';
+import { encodeLink } from '../stats/link';
 import { dollars, inWords, list } from '../stats/format';
 import { ALL, RANGES, type Dimension, type Group, type Quarter } from '../stats/ranges';
 import { SNAPSHOT, dateInWords, nameOf, valueOf } from '../stats/snapshot';
+import Shell from '../ui/Shell.astro';
+import Shown from '../ui/Shown.astro';
 
 const updated = SNAPSHOT.date;
 const title = 'How to give a nation believable numbers';
@@ -83,23 +97,62 @@ const sizes = {
 
 const out = (href: string) => ref(href, site.host);
 const wiki = (name: string) => wikipedia(name, site.host);
+
+// The pictures. Each pair holds one number still and changes what it is compared with, or the
+// other way round; the verdict under each is whatever the checker says of those numbers.
+const example = findExample('teland')!.nation;
+const exampleReport = checkNation(example.inputs);
+const head = pictureUrl(cardSvg(example, exampleReport, { width: 1200, height: 630, host: site.host }));
+const anatomy = anatomyFigure();
+const pictures = {
+  densitySmall: showCheck({ population: 4_000_000, area: 10_000 }, 'density'),
+  densityLarge: showCheck({ population: 800_000_000, area: 2_000_000 }, 'density'),
+  pricesCheap: showCheck({ population: 20_000_000, gdp: 20e9, gdpPpp: 60e9 }, 'priceLevel'),
+  pricesDear: showCheck({ population: 20_000_000, gdp: 20e9, gdpPpp: 20e9 }, 'priceLevel'),
+  growthPoor: showCheck({ population: 20_000_000, gdp: 20e9, growth: 6.2 }, 'growth'),
+  growthRich: showCheck({ population: 20_000_000, gdp: 1e12, growth: 6.2 }, 'growth'),
+  young: showPyramid(5.2, 58, 'Five children, short lives'),
+  old: showPyramid(1.3, 84, 'One child, long lives'),
+  capitalSmall: showCheck({ population: 2_000_000, capitalPopulation: 800_000 }, 'capitalShare'),
+  capitalLarge: showCheck({ population: 200_000_000, capitalPopulation: 80_000_000 }, 'capitalShare'),
+  soldiersFew: showCheck({ population: 10_000_000, military: 50_000 }, 'militaryPer1000'),
+  soldiersMany: showCheck({ population: 10_000_000, military: 450_000 }, 'militaryPer1000'),
+};
+
+const sections = [
+  { id: 'verdicts', label: 'How Stats reads a number' },
+  { id: 'sizes', label: 'Sizes are yours to choose' },
+  { id: 'density', label: 'Density' },
+  { id: 'wealth', label: 'GDP per person' },
+  { id: 'growth', label: 'Growth' },
+  { id: 'people', label: 'Life expectancy and fertility' },
+  { id: 'cities', label: 'Cities and the capital' },
+  { id: 'military', label: 'Soldiers and what they cost' },
+  { id: 'government', label: 'Government spending' },
+  { id: 'together', label: 'Numbers that have to agree' },
+  { id: 'stretch', label: 'Making a stretch work' },
+  { id: 'sources', label: 'Sources' },
+];
 ---
 
-<Page
-  site={site}
+<Shell
   title={title}
   description={description}
   crumbs={[{ name: 'Guide', path: '/guide/' }]}
   jsonld={[article(site, { headline: title, path: '/guide/', description, updated })]}
 >
-  <article class="eu-prose">
-    <p class="eu-kicker">Guide</p>
-    <h1>{title}</h1>
-    <p class="eu-lead">
-      Readers forgive a dragon sooner than a country of two million people with an army of one million. Numbers are where an invented nation is easiest to check, so
-      they are worth getting roughly right. This guide goes through them one at a time.
-    </p>
+  <PageHead
+    site={site}
+    kicker="Guide"
+    title={title}
+    updated={updated}
+    lead="Readers forgive a dragon sooner than a country of two million people with an army of one million. Numbers are where an invented nation is easiest to check, so they are worth getting roughly right. This guide goes through them one at a time."
+  >
+    <a slot="art" href={`/?${encodeLink(example)}`}><img src={head} alt={shortDescription(example, exampleReport)} width="1200" height="630" /></a>
+  </PageHead>
 
+  <div class="eu-article">
+    <article class="eu-prose">
     <h2 id="verdicts">How Stats reads a number</h2>
     <p>
       Each number is set beside the same number for real countries: the {SNAPSHOT.countries.length} member states of the United Nations, as they were when the data was
@@ -107,6 +160,11 @@ const wiki = (name: string) => wikipedia(name, site.host);
       <strong>Plausible</strong>. Outside it, but no further out than some real country, it is a <strong>Stretch</strong>: it has happened, and it needs a reason. Beyond
       every real country it is <strong>Unlikely</strong>.
     </p>
+    <div class="eu-figures">
+      <Figure caption="Every check is drawn as one of these bars. The dot slides to where your number sits.">
+        <img src={pictureUrl(anatomy)} alt={ANATOMY_ALT} width={anatomy.width} height={anatomy.height} />
+      </Figure>
+    </div>
     <p>
       Some numbers mean different things in different countries. A life expectancy of 62 is ordinary where incomes are low and unheard of where they are high. So where
       it matters, your nation is compared with its <a href="/glossary/#peers">peers</a>: real countries are sorted into four equal groups by GDP per person, by
@@ -147,6 +205,11 @@ const wiki = (name: string) => wikipedia(name, site.host);
       An average hides where people live. Most Egyptians live along one river; most Canadians near one border. If your nation is large and crowded, decide where
       the food comes from. If it is large and empty, decide why nobody lives there.
     </p>
+    <div class="eu-figures">
+      <Shown shown={pictures.densitySmall} caption="400 people per km² in a small country: 4 million people on 10,000 km²." />
+      <Shown shown={pictures.densityLarge} caption="The same 400 per km² across 2 million km²: 800 million people." />
+    </div>
+    <Note>Every picture here opens in the checker with the same numbers, so you can change them and see for yourself.</Note>
 
     <h2 id="wealth">GDP per person</h2>
     <p>
@@ -175,6 +238,10 @@ const wiki = (name: string) => wikipedia(name, site.host);
         </tbody>
       </table>
     </div>
+    <div class="eu-figures">
+      <Shown shown={pictures.pricesCheap} caption="A nation on $1,000 a head, with a PPP figure three times its nominal one." />
+      <Shown shown={pictures.pricesDear} caption="The same nation with the two figures equal: as dear to live in as the United States." />
+    </div>
 
     <h2 id="growth">Growth</h2>
     <p>
@@ -186,6 +253,10 @@ const wiki = (name: string) => wikipedia(name, site.host);
       invent the next ones. So sustained growth of 6% or 7% belongs to countries with a long way still to climb, and a rich economy that grows at that pace has found
       oil, or is very small, or is about to have a crash.
     </p>
+    <div class="eu-figures">
+      <Shown shown={pictures.growthPoor} caption="Growth of 6.2% a year, kept up for a decade, on $1,000 a head." />
+      <Shown shown={pictures.growthRich} caption="The same 6.2% a year on $50,000 a head." />
+    </div>
     <div class="eu-scroll">
       <table>
         <caption>Typical values by GDP per person</caption>
@@ -232,6 +303,10 @@ const wiki = (name: string) => wikipedia(name, site.host);
       country; low fertility a narrow base and an old one. The estimate assumes an ordinary past. Your nation’s real pyramid should carry its history: a notch for
       a war, a bulge for the boom after it, a missing generation where people emigrated.
     </p>
+    <div class="eu-figures">
+      <Shown shown={pictures.young} caption="A fertility rate of 5.2 and a life expectancy of 58: a wide base and a very young country." />
+      <Shown shown={pictures.old} caption="A fertility rate of 1.3 and a life expectancy of 84: each generation smaller than the one before." />
+    </div>
 
     <h2 id="cities">Cities and the capital</h2>
     <p>
@@ -258,6 +333,10 @@ const wiki = (name: string) => wikipedia(name, site.host);
       Only a large capital is ever out of line. A small one is always possible, because a capital needn’t be the largest city: Canberra, Brasília and Washington
       were all built to be capitals and nothing else. And a capital can never hold more people than all the towns and cities together.
     </p>
+    <div class="eu-figures">
+      <Shown shown={pictures.capitalSmall} caption="Two in five people in the capital, in a nation of 2 million." />
+      <Shown shown={pictures.capitalLarge} caption="Two in five people in the capital, in a nation of 200 million." />
+    </div>
 
     <h2 id="military">Soldiers and what they cost</h2>
     <p>
@@ -265,6 +344,10 @@ const wiki = (name: string) => wikipedia(name, site.host);
       armed forces at all, and the most militarised is {edge('militaryPer1000', 'highest')}. Above ten or so, a country has conscription, a hostile neighbour or
       both. Every soldier is a worker missing from a farm or a factory, which is why even states that fear for their lives rarely go far beyond that in peacetime.
     </p>
+    <div class="eu-figures">
+      <Shown shown={pictures.soldiersFew} caption="50,000 under arms in a nation of 10 million." />
+      <Shown shown={pictures.soldiersMany} caption="450,000 under arms in the same nation." />
+    </div>
     <p>
       Spending is counted as a share of GDP: {band('militarySpending')} is typical. Members of NATO agreed in 2014 to aim for 2%, which gives a sense of what a
       comfortable country considers a serious effort. The real countries far above the band are at war or expect to be; the highest is {edge('militarySpending', 'highest')}.
@@ -314,8 +397,6 @@ const wiki = (name: string) => wikipedia(name, site.host);
       the countries it names, find out what put them there, and decide what put yours there. If it says Unlikely, you are past everything that exists today, and
       you’ll want something no real country has: magic, an empire’s tribute, or a different century.
     </p>
-    <p>Ready? Open the <a href="/">checker</a>, or start from one of the <a href="/examples/">examples</a>. When the numbers hold, give them a country: <a href={out('https://eurth.org')}>Eurth</a> has a world for it to live in.</p>
-
     <h2 id="sources">Sources</h2>
     <ul>
       <li>
@@ -331,6 +412,17 @@ const wiki = (name: string) => wikipedia(name, site.host);
       <li>S. H. Preston, P. Heuveline and M. Guillot, <cite>Demography: Measuring and Modeling Population Processes</cite> (2001): life tables and stable populations, the basis of the pyramid.</li>
       <li>W. Siler, “A competing-risk model for animal mortality”, <cite>Ecology</cite> 60 (1979): the mortality curve the pyramid uses.</li>
     </ul>
-    <p class="eu-muted">Last updated <time datetime={updated}>{dateInWords(updated)}</time>, with the real-world figures gathered that day.</p>
-  </article>
-</Page>
+    </article>
+    <Toc items={sections} />
+  </div>
+
+  <div class="eu-next">
+    <div class="eu-next-words">
+      <h2>Try it</h2>
+      <p>
+        Open the checker, or start from one of the <a href="/examples/">examples</a>. When the numbers hold, give them a country: <a href={out('https://eurth.org')}>Eurth</a> has a world for it to live in.
+      </p>
+    </div>
+    <a class="eu-btn eu-btn--primary" href="/"><Line icon={lineEdit} /> Open the checker</a>
+  </div>
+</Shell>

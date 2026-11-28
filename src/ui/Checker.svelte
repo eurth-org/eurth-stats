@@ -2,29 +2,55 @@
   /*
    * The checker: one Svelte component, woken up on the start page.
    *   - The nation lives in the link (?v=1&p=…): read safely on arrival, kept in step after.
-   *   - Nothing is stored: "save" is the link, a picture, a CSV or the nation's profile file.
+   *   - Nothing is stored: "save" is the link, a picture or the nation's profile file.
    *   - Results follow the numbers as they are typed; there is no button to press.
+   *   - Numbers that belong together share a card, under a heading with an icon; so does each
+   *     thing the results show.
    *   - Every verdict is a word and an icon, and the whole result has a written description.
+   *   - The result leaves in two cards, as in Governmint: "Save & share" (the share row and the
+   *     profile file) and "Export" (the result as text, Markdown first). The results card's own
+   *     downloads sit beside its picture.
    *   - Only tokens and eu- classes: no colour, font or spacing of its own.
    * All the sums are in src/stats/, which knows nothing of the page.
    */
-  import { faDice, faDownload, faFileCsv, faRotateLeft } from '@fortawesome/free-solid-svg-icons';
+  import { faMarkdown } from '@fortawesome/free-brands-svg-icons';
+  import {
+    faCoins,
+    faFileCsv,
+    faFileExport,
+    faHeartPulse,
+    faImage,
+    faListCheck,
+    faPeopleGroup,
+    faRotateLeft,
+    faRulerCombined,
+    faShareNodes,
+    faShieldHalved,
+    faUsers,
+    type IconDefinition,
+  } from '@fortawesome/free-solid-svg-icons';
   import { createProfile, getSection, setSection, type EurthProfile } from '@eurth/profile';
   import ProfileButtons from '@eurth/profile/ProfileButtons.svelte';
-  import { PICTURE_SIZES, download, fileSlug, markdownText, niceWatcher, svgToPicture, toast } from '@eurth/style';
+  import { PICTURE_SIZES, download, fileSlug, markdownText, niceWatcher, pictureFilename, svgToPicture, toast } from '@eurth/style';
+  import ExportPanel, { type ExportFormat } from '@eurth/style/components/ExportPanel.svelte';
   import Icon from '@eurth/style/components/Icon.svelte';
+  import Line from '@eurth/style/components/Line.svelte';
+  import RandomButton from '@eurth/style/components/RandomButton.svelte';
   import ShareButtons from '@eurth/style/components/ShareButtons.svelte';
+  import { lineAlert, lineCloseSquare, lineConfirmCircle, lineDownloadOutline, lineGaugeEmpty, type LineIcon } from '@eurth/style/line';
   import { onMount } from 'svelte';
   import { VERDICT_ICON, cardSvg } from '../stats/card';
   import { VERDICTS, VERDICT_WORD, checkNation } from '../stats/check';
   import { checksCsv } from '../stats/csv';
   import { describeNation, shortDescription, titleOf } from '../stats/describe';
-  import { EXAMPLES } from '../stats/examples';
+  import { pictureUrl } from '../stats/figures';
   import { editable, percent } from '../stats/format';
   import { decodeLink, nationUrl } from '../stats/link';
-  import { INPUTS, NAME_MAX, cleanName, countInputs, type InputKey, type Inputs, type Nation } from '../stats/model';
+  import { markdownReport } from '../stats/markdown';
+  import { INPUTS, INPUT_SECTIONS, NAME_MAX, cleanName, countInputs, type InputKey, type Inputs, type Nation } from '../stats/model';
   import { parseInput } from '../stats/parse';
   import { fromProfile, impliedMilitarySpending, toStatsSection, withStatsSection, type GovernmentRead } from '../stats/profile';
+  import { randomNation } from '../stats/random';
   import { dateInWords } from '../stats/snapshot';
   import PyramidChart from './PyramidChart.svelte';
   import RangeBar from './RangeBar.svelte';
@@ -32,6 +58,7 @@
   // Passed in by the page: browser code never imports eurth.config.mjs (see the note there).
   let { siteName, siteUrl }: { siteName: string; siteUrl: string } = $props();
 
+  const SECTION_ICON: Record<string, IconDefinition> = { people: faPeopleGroup, lives: faHeartPulse, economy: faCoins, forces: faShieldHalved };
   const blank = (): Record<InputKey, string> => Object.fromEntries(INPUTS.map((spec) => [spec.key, ''])) as Record<InputKey, string>;
 
   let name = $state('');
@@ -40,13 +67,12 @@
   let government = $state<GovernmentRead | null>(null);
   let ready = $state(false);
   let size = $state<(typeof PICTURE_SIZES)[number]['id']>('preview');
-  let format = $state<'png' | 'webp' | 'svg'>('png');
   const fields: Partial<Record<InputKey, HTMLInputElement>> = $state({});
 
   // What was typed, read the way people write numbers; anything unclear is refused with a reason.
-  const read = $derived(INPUTS.map((spec) => ({ spec, result: parseInput(spec.key, texts[spec.key]) })));
+  const read = $derived(new Map(INPUTS.map((spec) => [spec.key, { spec, result: parseInput(spec.key, texts[spec.key]) }])));
   const inputs = $derived(
-    Object.fromEntries(read.flatMap(({ spec, result }) => (result.ok ? [[spec.key, result.value]] : []))) as Inputs,
+    Object.fromEntries([...read.values()].flatMap(({ spec, result }) => (result.ok ? [[spec.key, result.value]] : []))) as Inputs,
   );
   const nation = $derived<Nation>({ name: cleanName(name), inputs });
   const report = $derived(checkNation(inputs));
@@ -57,6 +83,15 @@
   const link = $derived(nationUrl(ready ? `${location.origin}${location.pathname}` : `${siteUrl}/`, nation));
   const slug = $derived(fileSlug(nation.name, 'nation'));
   const implied = $derived(impliedMilitarySpending(inputs, government ?? undefined));
+  // Whether there is anything a roll or a fresh start would throw away.
+  const touched = $derived(name.trim() !== '' || INPUTS.some((spec) => texts[spec.key].trim() !== ''));
+  const worked = $derived(report.checks.length > 0 || report.scale.length > 0);
+
+  // The icon beside the nation's name follows how it came out, and draws itself when that changes:
+  // the same three shapes as the verdicts, so it never rests on colour.
+  const outcome = $derived<LineIcon>(
+    report.checks.length === 0 ? lineGaugeEmpty : report.counts.unlikely > 0 ? lineCloseSquare : report.counts.stretch > 0 ? lineAlert : lineConfirmCircle,
+  );
 
   function show(next: Nation) {
     name = next.name;
@@ -99,12 +134,11 @@
   $effect(() => watchLife(inputs.lifeExpectancy ?? Number.NaN, () => fields.lifeExpectancy));
   $effect(() => watchUrban(inputs.urbanShare ?? Number.NaN, () => fields.urbanShare));
 
-  let turn = 0;
-  function example() {
-    const next = EXAMPLES[turn++ % EXAMPLES.length];
-    if (!next) return;
-    show(next.nation);
-    toast(`${next.nation.name}: an example to take apart.`);
+  function roll() {
+    const next = randomNation();
+    show(next);
+    government = null;
+    toast(`${next.name}: see what holds up.`);
   }
 
   function startAgain() {
@@ -134,20 +168,46 @@
   });
 
   const card = (width: number, height: number): string => cardSvg(nation, report, { width, height, host });
+  const preview = $derived(pictureUrl(card(1200, 630)));
 
-  async function downloadCard() {
+  // A picture is named for what the browser made: one that can't make WebP hands back a PNG.
+  async function downloadCard(kind: 'svg' | 'png' | 'webp') {
     const chosen = PICTURE_SIZES.find((entry) => entry.id === size) ?? PICTURE_SIZES[0];
     const svg = card(chosen.width, chosen.height);
     const file = `${slug}-stats-${chosen.width}x${chosen.height}`;
-    if (format === 'svg') download(svg, `${file}.svg`, 'image/svg+xml');
-    else download(await svgToPicture(svg, { width: chosen.width, height: chosen.height, type: `image/${format}` }), `${file}.${format}`);
-    toast('The card is yours.');
+    if (kind === 'svg') {
+      download(svg, `${file}.svg`, 'image/svg+xml');
+      toast('The card is yours.');
+      return;
+    }
+    const asked = kind === 'webp' ? 'image/webp' : 'image/png';
+    const picture = await svgToPicture(svg, { width: chosen.width, height: chosen.height, type: asked });
+    const named = pictureFilename(file, picture, asked);
+    download(picture, named.filename);
+    toast(named.note ?? 'The card is yours.');
   }
 
-  function downloadCsv() {
-    download(checksCsv(report), `${slug}-stats.csv`, 'text/csv');
-    toast('The checks, as a spreadsheet.');
-  }
+  // The result as text, for the Export card: Markdown first (the forum takes it), then CSV.
+  const formats: ExportFormat[] = [
+    {
+      id: 'markdown',
+      label: 'Markdown',
+      icon: faMarkdown,
+      extension: 'md',
+      type: 'text/markdown',
+      help: 'For a post on the Eurth forum or a wiki: how it came out, the checks as a table, and the link back.',
+      make: () => markdownReport(nation, report, link),
+    },
+    {
+      id: 'csv',
+      label: 'CSV',
+      icon: faFileCsv,
+      extension: 'csv',
+      type: 'text/csv',
+      help: 'For a spreadsheet: one row a check, with the numbers behind each verdict.',
+      make: () => checksCsv(report),
+    },
+  ];
 
   // The forum topic: the name is typed by a visitor, so Markdown must read it literally.
   const forumBody = $derived(
@@ -160,46 +220,70 @@
 </script>
 
 <div class="checker">
-  <form class="eu-card controls" novalidate onsubmit={(event) => event.preventDefault()}>
+  <form class="controls" novalidate onsubmit={(event) => event.preventDefault()}>
     <div class="eu-row">
-      <button type="button" class="eu-btn" data-click="tumble" onclick={example}><Icon icon={faDice} /> Example</button>
-      <button type="button" class="eu-btn" data-click="spin" onclick={startAgain}><Icon icon={faRotateLeft} /> Start again</button>
+      <RandomButton onrandom={roll} guard={touched} what="nation" tip="A random nation, built on a real country’s numbers" />
+      <button
+        type="button"
+        class={['eu-btn', touched && 'eu-btn--risky']}
+        data-click="spin"
+        data-tip={touched ? 'Clears your numbers' : undefined}
+        onclick={startAgain}
+      >
+        <Icon icon={faRotateLeft} /> Start again
+      </button>
     </div>
 
-    <label class="eu-field">
-      <span class="eu-label">Nation</span>
-      <input class="eu-input" bind:value={name} maxlength={NAME_MAX} autocomplete="off" placeholder="Your nation’s name" />
-    </label>
+    {#each INPUT_SECTIONS as section, index (section.id)}
+      <section class="eu-card" aria-labelledby="section-{section.id}">
+        <h2 class="eu-card-title" id="section-{section.id}">
+          <span class="eu-step">{index + 1}</span><Icon icon={SECTION_ICON[section.id] ?? faUsers} />
+          {section.title}
+        </h2>
+        <p class="eu-help">{section.help}</p>
 
-    <div class="grid">
-      {#each read as { spec, result } (spec.key)}
-        {@const wrong = !result.ok && !result.empty}
-        <div class="eu-field">
-          <label class="eu-label" for="in-{spec.key}">{spec.label} <span class="unit">({spec.unitLabel})</span></label>
-          <input
-            id="in-{spec.key}"
-            class="eu-input eu-input--data"
-            bind:this={fields[spec.key]}
-            bind:value={texts[spec.key]}
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-            aria-invalid={wrong ? 'true' : undefined}
-            aria-describedby="{wrong ? `error-${spec.key} ` : ''}help-{spec.key}"
-          />
-          {#if wrong}
-            <span class="eu-error" id="error-{spec.key}" role="alert">{result.message}</span>
-          {/if}
-          <span class="eu-help" id="help-{spec.key}">{spec.hint}</span>
+        {#if index === 0}
+          <label class="eu-field">
+            <span class="eu-label">Nation</span>
+            <input class="eu-input" bind:value={name} maxlength={NAME_MAX} autocomplete="off" placeholder="Your nation’s name" />
+          </label>
+        {/if}
+
+        <div class="grid">
+          {#each section.keys as key (key)}
+            {@const entry = read.get(key)}
+            {#if entry}
+              {@const { spec, result } = entry}
+              {@const wrong = !result.ok && !result.empty}
+              <div class="eu-field">
+                <label class="eu-label" for="in-{spec.key}">{spec.label} <span class="unit">({spec.unitLabel})</span></label>
+                <input
+                  id="in-{spec.key}"
+                  class="eu-input eu-input--data"
+                  bind:this={fields[spec.key]}
+                  bind:value={texts[spec.key]}
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  aria-invalid={wrong ? 'true' : undefined}
+                  aria-describedby="{wrong ? `error-${spec.key} ` : ''}help-{spec.key}"
+                />
+                {#if wrong}
+                  <span class="eu-error" id="error-{spec.key}" role="alert">{result.message}</span>
+                {/if}
+                <span class="eu-help" id="help-{spec.key}">{spec.hint}</span>
+              </div>
+            {/if}
+          {/each}
         </div>
-      {/each}
-    </div>
+      </section>
+    {/each}
     <p class="eu-help">Every box is optional. Write numbers as you like: 48,200,000, 48.2 million, 1.94 trillion or 512k.</p>
   </form>
 
-  <section class="eu-card results" aria-labelledby="results-title">
-    <header class="top">
-      <h2 id="results-title">{title}</h2>
+  <div class="results">
+    <section class="eu-card" aria-labelledby="results-title">
+      <h2 class="eu-card-title name" id="results-title"><Line icon={outcome} /> {title}</h2>
       <p class="summary" aria-live="polite" aria-atomic="true">
         {#if report.checks.length === 0}
           <span class="eu-muted">{report.summary}</span>
@@ -211,19 +295,18 @@
           {/each}
         {/if}
       </p>
-    </header>
-
-    {#if report.checks.length === 0 && report.scale.length === 0}
-      <p class="eu-muted">
-        Enter two or three numbers and the checks appear here: population and area give density, population and GDP give GDP per person, and so on. Or press
-        Example to see a nation taken apart.
-      </p>
-      <noscript><p class="eu-muted">The checker needs JavaScript to do its sums. The guide, the glossary and the data page read fine without it.</p></noscript>
-    {/if}
+      {#if !worked}
+        <p class="eu-muted">
+          Enter two or three numbers and the checks appear here: population and area give density, population and GDP give GDP per person, and so on. Or press
+          Random to see a nation taken apart.
+        </p>
+        <noscript><p class="eu-muted">The checker needs JavaScript to do its sums. The guide, the glossary and the data page read fine without it.</p></noscript>
+      {/if}
+    </section>
 
     {#if report.scale.length > 0}
-      <div class="part">
-        <h3>For scale</h3>
+      <section class="eu-card" aria-labelledby="scale-title">
+        <h2 class="eu-card-title" id="scale-title"><Icon icon={faRulerCombined} /> For scale</h2>
         <ul class="scale">
           {#each report.scale as line (line.id)}
             <li>
@@ -232,12 +315,14 @@
             </li>
           {/each}
         </ul>
-      </div>
+      </section>
     {/if}
 
     {#if report.checks.length > 0}
-      <div class="part">
-        <h3>Checks</h3>
+      <section class="eu-card" aria-labelledby="checks-title">
+        <h2 class="eu-card-title" id="checks-title">
+          <Icon icon={faListCheck} /> Checks <span class="eu-count">{report.checks.length}<span class="eu-visually-hidden"> in all</span></span>
+        </h2>
         <ul class="checks">
           {#each report.checks as check (check.id)}
             <li class="check">
@@ -267,58 +352,68 @@
           On each bar: the outlined band is where nine in ten comparable real countries sit, the track is the full spread, and the dot is your nation. Real-world
           numbers gathered {dateInWords(report.snapshotDate)}; the <a href="/data/">data page</a> has the sources.
         </p>
-      </div>
+      </section>
     {/if}
 
     {#if report.pyramid}
-      <div class="part">
-        <h3>Estimated population pyramid</h3>
+      <section class="eu-card" aria-labelledby="pyramid-title">
+        <h2 class="eu-card-title" id="pyramid-title"><Icon icon={faUsers} /> Estimated population pyramid</h2>
         <PyramidChart pyramid={report.pyramid} />
-      </div>
+      </section>
     {/if}
 
-    <div class="part take">
-      <h3>Take it with you</h3>
-      <ShareButtons
-        url={link}
-        title={`${title}: ${report.summary.toLowerCase()}`}
-        text={`${shortDescription(nation, report)} Checked with ${siteName}.`}
-        {forumBody}
-        description={() => description}
-        picture={() => svgToPicture(card(1200, 630), { width: 1200, height: 630 })}
-        heading={nation.name ? `Share ${nation.name}` : 'Share your results'}
-        said={{ link: 'Link copied: every number is in it.' }}
-      />
-      <div class="eu-row">
+    {#if worked}
+      <!-- The picture itself, to keep: its downloads sit beside it, as Governmint's charts have them. -->
+      <section class="eu-card" aria-labelledby="card-title">
+        <h2 class="eu-card-title" id="card-title"><Icon icon={faImage} /> Results card</h2>
+        <img class="card" src={preview} alt={description} width="1200" height="630" />
         <label class="eu-field pick">
-          <span class="eu-label">Card size</span>
+          <span class="eu-label">Size</span>
           <select class="eu-select" bind:value={size}>
             {#each PICTURE_SIZES as entry (entry.id)}
               <option value={entry.id}>{entry.name}, {entry.width} x {entry.height}</option>
             {/each}
           </select>
         </label>
-        <label class="eu-field pick">
-          <span class="eu-label">Format</span>
-          <select class="eu-select" bind:value={format}>
-            <option value="png">PNG</option>
-            <option value="webp">WebP</option>
-            <option value="svg">SVG</option>
-          </select>
-        </label>
-      </div>
-      <div class="eu-row">
-        <button type="button" class="eu-btn" data-click="bounce" onclick={downloadCard}><Icon icon={faDownload} /> Results card</button>
-        <button type="button" class="eu-btn" data-click="bounce" onclick={downloadCsv} disabled={report.checks.length === 0}>
-          <Icon icon={faFileCsv} /> CSV of the checks
-        </button>
+        <div class="eu-row">
+          <span class="eu-help">Download as</span>
+          <button type="button" class="eu-btn" data-click="bounce" onclick={() => downloadCard('svg')}><Line icon={lineDownloadOutline} /> SVG</button>
+          <button type="button" class="eu-btn" data-click="bounce" onclick={() => downloadCard('png')}><Line icon={lineDownloadOutline} /> PNG</button>
+          <button type="button" class="eu-btn" data-click="bounce" onclick={() => downloadCard('webp')}><Line icon={lineDownloadOutline} /> WebP</button>
+        </div>
+      </section>
+    {/if}
+
+    <!-- Two cards, as in Governmint: "Save & share" keeps the result or passes it on; "Export"
+         hands it over as text, in the formats other places take. -->
+    <section class="eu-card" aria-labelledby="share-title">
+      <h2 class="eu-card-title" id="share-title"><Icon icon={faShareNodes} /> Save &amp; share</h2>
+      <ShareButtons
+        url={link}
+        title={`${title}: ${report.summary.toLowerCase()}`}
+        text={`${shortDescription(nation, report)} Checked with ${siteName}.`}
+        {forumBody}
+        description={() => description}
+        markdown={() => markdownReport(nation, report, link)}
+        picture={() => svgToPicture(card(1200, 630), { width: 1200, height: 630 })}
+        heading={nation.name ? `Share ${nation.name}` : 'Share your results'}
+        said={{ link: 'Link copied: every number is in it.' }}
+      >
         <ProfileButtons profile={saved} onload={loaded} onerror={(errors) => toast(errors[0]?.message ?? 'That file isn’t a nation profile. Pick one that ends in .eurth.json.')} />
-      </div>
+      </ShareButtons>
       <p class="eu-help">
-        The link holds every number. The profile file carries your nation from one Eurth tool to the next; nothing is kept in this browser.
+        The link holds every number, so it brings this nation back exactly. The profile file carries your nation from one Eurth tool to the next. Nothing is kept in
+        this browser.
       </p>
-    </div>
-  </section>
+    </section>
+
+    {#if worked}
+      <section class="eu-card" aria-labelledby="export-title">
+        <h2 class="eu-card-title" id="export-title"><Icon icon={faFileExport} /> Export</h2>
+        <ExportPanel name={`${slug}-stats`} {formats} />
+      </section>
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -329,8 +424,12 @@
     align-items: start;
   }
 
-  .controls {
+  .controls,
+  .results {
+    display: flex;
+    flex-direction: column;
     gap: var(--space-4);
+    min-width: 0;
   }
 
   .grid {
@@ -345,26 +444,10 @@
     font: var(--type-note);
   }
 
-  .results {
-    gap: var(--space-5);
-    min-width: 0;
-  }
-
-  .top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-4);
-  }
-
-  h2 {
+  /* The nation's name is the results' headline: larger than a section's heading. */
+  .name {
     font: var(--type-headline-sm);
     overflow-wrap: anywhere;
-  }
-
-  h3 {
-    font: var(--type-heading);
   }
 
   .summary {
@@ -372,13 +455,6 @@
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);
     margin: 0;
-  }
-
-  .part {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    min-width: 0;
   }
 
   .verdict {
@@ -464,8 +540,15 @@
     color: var(--ink-muted);
   }
 
+  .card {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+  }
+
   .pick {
-    flex: 1 1 var(--space-16);
     min-width: 0;
   }
 

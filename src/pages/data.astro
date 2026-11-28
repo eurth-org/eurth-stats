@@ -2,12 +2,20 @@
 // The data page: where the real-world numbers come from, under which licences, and how the
 // ranges were made from them. Everything here is read from the snapshot when the site is built.
 import { article, ref } from '@eurth/style/build';
-import Page from '@eurth/style/components/Page.astro';
+import Line from '@eurth/style/components/Line.astro';
+import PageHead from '@eurth/style/components/PageHead.astro';
+import Toc from '@eurth/style/components/Toc.astro';
+import { lineEdit } from '@eurth/style/line';
 import { site } from '../../eurth.config.mjs';
+import { showCheck } from '../content/show';
 import { CHECKS } from '../stats/check';
+import { findExample } from '../stats/examples';
+import { ANATOMY_ALT, anatomyFigure, pictureUrl } from '../stats/figures';
 import { dollars, inWords } from '../stats/format';
 import { ALL, BAND_HIGH, BAND_LOW, MIN_PEERS, RANGES, type Dimension, type Group, type Quarter } from '../stats/ranges';
 import { SNAPSHOT, dateInWords, nameOf, yearOf, type Metric } from '../stats/snapshot';
+import Shell from '../ui/Shell.astro';
+import Shown from '../ui/Shown.astro';
 
 const title = 'The data behind Stats';
 const description =
@@ -86,27 +94,42 @@ const ranges = CHECKS.map((spec) => {
   return { spec, rows };
 });
 
+// The pictures: a bar with its parts named, and one real check of an example nation.
+const anatomy = anatomyFigure();
+const worked = showCheck(findExample('teland')!.nation.inputs, 'lifeExpectancy');
+
+const sections = [
+  { id: 'snapshot', label: 'The snapshot' },
+  { id: 'sources', label: 'Sources and licences' },
+  { id: 'series', label: 'The series' },
+  { id: 'derived', label: 'Numbers worked out from the series' },
+  { id: 'method', label: 'How the ranges were made' },
+  { id: 'ranges', label: 'Every range' },
+  { id: 'pyramid', label: 'The population pyramid' },
+  { id: 'limits', label: 'What to keep in mind' },
+];
+
 const cuts = (['income', 'population', 'area'] as const).map((dimension) => ({
   name: DIMENSION_WORDS[dimension],
   quarters: QUARTERS.map((quarter) => `${quarterName(dimension, quarter)} (${RANGES.members({ dimension, quarter }).length})`),
 }));
 ---
 
-<Page
-  site={site}
+<Shell
   title={title}
   description={description}
   crumbs={[{ name: 'Data', path: '/data/' }]}
   jsonld={[article(site, { headline: title, path: '/data/', description, updated: SNAPSHOT.date })]}
 >
-  <article class="eu-prose">
-    <p class="eu-kicker">Data</p>
-    <h1>{title}</h1>
-    <p class="eu-lead">
-      Every range in the <a href="/">checker</a> comes from open data about real countries, gathered once and saved with the tool. This page says where it comes
-      from, who to thank, and how the ranges were made.
-    </p>
+  <PageHead site={site} kicker="Data" title={title} updated={SNAPSHOT.date}>
+    <Fragment slot="lead">
+      Every range in the <a href="/">checker</a> comes from open data about real countries, gathered once and saved with the tool. This page says where it comes from, who to thank, and how the ranges were made.
+    </Fragment>
+    <img slot="art" src={pictureUrl(anatomy)} alt={ANATOMY_ALT} width={anatomy.width} height={anatomy.height} />
+  </PageHead>
 
+  <div class="eu-article">
+    <article class="eu-prose">
     <h2 id="snapshot">The snapshot</h2>
     <p>
       The real-world numbers were gathered on <time datetime={SNAPSHOT.date}>{gathered}</time> and saved as one file, the snapshot. It covers the {
@@ -202,6 +225,9 @@ const cuts = (['income', 'population', 'area'] as const).map((dimension) => ({
         it names the most populous, as the one most people can picture. Real countries are named for scale only.
       </li>
     </ol>
+    <div class="eu-figures">
+      <Shown shown={worked} caption={`A life expectancy of ${worked.check.valueText}, set beside ${worked.check.peers} ${worked.check.groupLabel}: the band, the spread and the two countries at its ends.`} />
+    </div>
     <div class="eu-scroll">
       <table>
         <caption>The four groups for each kind of peer, with the number of countries in each</caption>
@@ -279,6 +305,15 @@ const cuts = (['income', 'population', 'area'] as const).map((dimension) => ({
       Found a mistake, or a better open source for one of these? Tell us on the <a href={out('https://eurth.org')}>Eurth forum</a>. The <a href="/guide/">guide</a> explains
       how to read each number, and the <a href="/glossary/">glossary</a> has the words.
     </p>
-    <p class="eu-muted">Last updated <time datetime={SNAPSHOT.date}>{gathered}</time>.</p>
-  </article>
-</Page>
+    </article>
+    <Toc items={sections} />
+  </div>
+
+  <div class="eu-next">
+    <div class="eu-next-words">
+      <h2>See it at work</h2>
+      <p>Every range on this page is one the checker uses. Type a few numbers, or press Random, and watch where they land.</p>
+    </div>
+    <a class="eu-btn eu-btn--primary" href="/"><Line icon={lineEdit} /> Open the checker</a>
+  </div>
+</Shell>

@@ -1,77 +1,65 @@
 ---
-// Examples: fictional nations that show each verdict, each a link into the checker. The links,
-// the cards and the verdicts are made at build time with the same code the checker uses, so
-// they can never drift apart.
-import Page from '@eurth/style/components/Page.astro';
+// Examples: fictional nations that show each verdict, each a tile that opens in the checker.
+// The links, the pictures and the verdicts are made at build time with the same code the
+// checker uses, so they can never drift apart.
+import Line from '@eurth/style/components/Line.astro';
+import PageHead from '@eurth/style/components/PageHead.astro';
+import { lineArrowRight, lineEdit } from '@eurth/style/line';
 import { site } from '../../eurth.config.mjs';
 import { cardSvg } from '../stats/card';
 import { checkNation } from '../stats/check';
 import { shortDescription } from '../stats/describe';
-import { EXAMPLES } from '../stats/examples';
+import { EXAMPLES, findExample } from '../stats/examples';
+import { pictureUrl, tileFigure } from '../stats/figures';
 import { encodeLink } from '../stats/link';
+import Shell from '../ui/Shell.astro';
 
 const examples = EXAMPLES.map((example) => {
   const report = checkNation(example.nation.inputs);
-  return {
-    ...example,
-    report,
-    href: `/?${encodeLink(example.nation)}`,
-    picture: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cardSvg(example.nation, report, { width: 1200, height: 630, host: site.host }))}`,
-    alt: shortDescription(example.nation, report),
-  };
+  return { ...example, report, href: `/?${encodeLink(example.nation)}`, picture: tileFigure(example.nation, report) };
 });
+
+// The head's picture: the first example's results card, as the checker would hand it over.
+const first = findExample('teland') ?? EXAMPLES[0]!;
+const firstReport = checkNation(first.nation.inputs);
+const head = pictureUrl(cardSvg(first.nation, firstReport, { width: 1200, height: 630, host: site.host }));
 ---
 
-<Page
-  site={site}
+<Shell
   title="Example nations"
   description="Eight fictional nations checked against real countries: a plausible kingdom, a city-state, a garrison state, a utopia and an impossible empire. Open one and change it."
   crumbs={[{ name: 'Examples', path: '/examples/' }]}
 >
-  <div class="eu-stack">
-    <header class="eu-prose">
-      <p class="eu-kicker">Examples</p>
-      <h1>Example nations</h1>
-      <p class="eu-lead">
-        Eight made-up countries, from the entirely believable to the plainly impossible. Open one in the <a href="/">checker</a> and change its numbers; the{' '}
-        <a href="/guide/">guide</a> explains what moves each one.
-      </p>
-    </header>
-    <ul class="gallery">
-      {
-        examples.map((example) => (
-          <li>
-            <a class="eu-card" href={example.href} id={example.id}>
-              <img src={example.picture} alt={example.alt} width="1200" height="630" loading="lazy" />
+  <PageHead site={site} kicker="Examples" title="Example nations">
+    <Fragment slot="lead">
+      Eight made-up countries, from the entirely believable to the plainly impossible. Open one in the <a href="/">checker</a> and change its numbers; the <a href="/guide/">guide</a> explains what moves each one.
+    </Fragment>
+    <a slot="art" href={`/?${encodeLink(first.nation)}`}><img src={head} alt={shortDescription(first.nation, firstReport)} width="1200" height="630" /></a>
+  </PageHead>
+  <ul class="eu-gallery">
+    {
+      examples.map((example) => (
+        <li>
+          <a class="eu-tile" href={example.href} id={example.id}>
+            <div class="eu-tile-art">
+              <img src={pictureUrl(example.picture)} alt={example.picture.alt} width={example.picture.width} height={example.picture.height} loading="lazy" />
+            </div>
+            <div class="eu-tile-words">
               <h2>{example.nation.name}</h2>
-              <p class="eu-data">{example.report.summary}</p>
               <p>{example.note}</p>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
+              <span class="eu-tile-go">Open in the checker <Line icon={lineArrowRight} /></span>
+            </div>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="eu-next">
+    <div class="eu-next-words">
+      <h2>Your turn</h2>
+      <p>Start from a blank slate, or press Random for a nation built on a real country’s numbers. The <a href="/glossary/">glossary</a> has the words.</p>
+    </div>
+    <a class="eu-btn eu-btn--primary" href="/"><Line icon={lineEdit} /> Open the checker</a>
   </div>
-</Page>
-
-<style>
-  .gallery {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: var(--space-4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .gallery img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: var(--radius-md);
-  }
-
-  .gallery h2 {
-    font: var(--type-heading);
-  }
-</style>
+</Shell>

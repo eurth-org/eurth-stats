@@ -1,7 +1,7 @@
 {
   "name": "eurth-stats",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Stats: a free plausibility checker for a fictional nation's numbers, by Eurth. Static Astro site with a Svelte tool, on Cloudflare Workers.",
   "engines": {
@@ -11,7 +11,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "npm run build && wrangler dev",
-    "check": "astro check",
+    "check": "astro check && svelte-check",
     "test": "vitest run",
     "axe": "eurth-axe dist",
     "smoke": "eurth-smoke",
@@ -30,6 +30,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "svelte-check": "^4.7.8",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0",
     "wrangler": "^4.162.0"

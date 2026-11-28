@@ -2,11 +2,11 @@
 // The checker, and under it what search engines and newcomers both want: what it is, how to
 // read it, and answers to the usual questions (also given to search engines as structured data).
 import { faqPage, webApplication } from '@eurth/style/build';
-import Page from '@eurth/style/components/Page.astro';
 import { site } from '../../eurth.config.mjs';
 import { VERDICTS, VERDICT_MEANING, VERDICT_WORD } from '../stats/check';
 import { SNAPSHOT, dateInWords } from '../stats/snapshot';
 import Checker from '../ui/Checker.svelte';
+import Shell from '../ui/Shell.astro';
 
 const gathered = dateInWords(SNAPSHOT.date);
 const faq = [
@@ -22,15 +22,14 @@ const faq = [
   { q: 'Do I have to fill in everything?', a: 'No. Every number is optional. Stats runs the checks your numbers allow and leaves the rest alone.' },
   {
     q: 'Where is my nation saved?',
-    a: 'In its link. The link holds every number, so copying the link is saving it. You can also download a results card or a CSV, or save your nation as a profile file that the other Eurth tools can read. Nothing is kept in your browser or on a server.',
+    a: 'In its link. The link holds every number, so copying the link is saving it. You can also download a results card, export the checks as Markdown or CSV, or save your nation as a profile file that the other Eurth tools can read. Nothing is kept in your browser or on a server.',
   },
   { q: 'Is it only for modern nations?', a: 'For now, yes: the ranges are those of real countries in the 2020s. Earlier eras are planned.' },
   { q: 'Does it work offline, and on a phone?', a: 'Yes to both. After the first visit the site keeps a copy of itself on your device and opens without a connection.' },
 ];
 ---
 
-<Page
-  site={site}
+<Shell
   jsonld={[
     webApplication(site, {
       featureList: [
@@ -38,8 +37,9 @@ const faq = [
         'Range bars with the typical band and the full spread',
         'Estimated population pyramid',
         'Link that holds every number',
+        'Random nation built on real countries’ numbers',
         'Results card as PNG, WebP or SVG',
-        'CSV of the checks',
+        'Markdown and CSV export of the checks',
         'Nation profile file',
       ],
     }),
@@ -59,9 +59,9 @@ const faq = [
     <section class="eu-prose">
       <h2>How it works</h2>
       <ol>
-        <li>Type the numbers you have: population, area, GDP, life expectancy and so on. Every box is optional.</li>
+        <li>Type the numbers you have: population, area, GDP, life expectancy and so on. Every box is optional. Or press Random and change what comes out.</li>
         <li>Each check shows where your nation sits among real countries, with a verdict and one sentence of why.</li>
-        <li>Copy the link, the results card or the description, or save your nation’s profile file for the next Eurth tool.</li>
+        <li>Copy the link, the results card or the description, export the checks as Markdown for the forum, or save your nation’s profile file for the next Eurth tool.</li>
       </ol>
 
       <h2>The three verdicts</h2>
@@ -94,8 +94,7 @@ const faq = [
     </section>
   </div>
 
-  <Fragment slot="inspirations">Stats rests on open data from the World Bank and SIPRI, and takes after Flagwright and Governmint.</Fragment>
-</Page>
+</Shell>
 
 <style>
   .intro {

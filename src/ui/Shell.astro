@@ -1,0 +1,26 @@
+---
+// Every page of Stats: the suite's Page, with the two things that are Stats' own on all of
+// them. Its mark (a gauge with the Eurth yurt under it) stands in front of the name, and its
+// lines of the footer's "With thanks" say whose work it stands on.
+import type { ComponentProps } from 'astro/types';
+import { ref } from '@eurth/style/build';
+import Page from '@eurth/style/components/Page.astro';
+import ThanksItem from '@eurth/style/components/ThanksItem.astro';
+import { faCodeBranch, faDatabase } from '@fortawesome/free-solid-svg-icons';
+import { site } from '../../eurth.config.mjs';
+import mark from '../assets/mark.svg?raw';
+
+type Props = Omit<ComponentProps<typeof Page>, 'site'>;
+const out = (href: string) => ref(href, site.host);
+---
+
+<Page site={site} {...Astro.props}>
+  <Fragment slot="mark" set:html={mark} />
+  <slot />
+  <ThanksItem slot="thanks" icon={faDatabase}>
+    Stats stands on open data: the <a href={out('https://databank.worldbank.org/source/world-development-indicators')}>World Development Indicators</a> of
+    the World Bank (CC BY 4.0) and the <a href={out('https://www.sipri.org/databases/milex')}>Military Expenditure Database</a> of SIPRI. The{' '}
+    <a href="/data/">data page</a> has every source.
+  </ThanksItem>
+  <ThanksItem slot="thanks" icon={faCodeBranch}>It takes after Flagwright and Governmint, the first two Eurth tools.</ThanksItem>
+</Page>

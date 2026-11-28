@@ -1,37 +1,91 @@
 ---
-// The glossary: each term has an id to link to, and the whole set is given to search engines
-// as a DefinedTermSet.
+// The glossary: each term a card with an id to link to and, where one helps, a small picture
+// drawn by the checker's own code from an example nation. The whole set is given to search
+// engines as a DefinedTermSet.
 import { definedTermSet } from '@eurth/style/build';
-import Page from '@eurth/style/components/Page.astro';
+import PageHead from '@eurth/style/components/PageHead.astro';
 import { site } from '../../eurth.config.mjs';
 import { TERMS } from '../content/glossary';
+import { showCheck, showPyramid, type Shown } from '../content/show';
+import { findExample } from '../stats/examples';
+import { ANATOMY_ALT, anatomyFigure, pictureUrl } from '../stats/figures';
+import type { Inputs } from '../stats/model';
+import Shell from '../ui/Shell.astro';
 
-const terms = TERMS.map((term) => ({ ...term }));
+const numbers = (id: string): Inputs => {
+  const example = findExample(id);
+  if (!example) throw new Error(`No example called ${id}`);
+  return example.nation.inputs;
+};
+const teland = numbers('teland');
+const marrow = numbers('marrow');
+const skarn = numbers('skarn');
+const kharvela = numbers('kharvela');
+const vast = numbers('vast');
+
+// A picture for the terms that have something to show. Each is one check, or one pyramid, of an
+// example nation, and opens that nation's numbers in the checker.
+const art: Record<string, Shown> = {
+  'active-military': showCheck(skarn, 'militaryPer1000', 'small'),
+  'capital-share': showCheck(teland, 'capitalShare', 'small'),
+  'city-state': showCheck(marrow, 'density', 'small'),
+  'demographic-transition': showPyramid(5.2, 58, 'Before: many births', 'small'),
+  density: showCheck(teland, 'density', 'small'),
+  'fertility-rate': showCheck(kharvela, 'fertility', 'small'),
+  'gdp-per-person': showCheck(teland, 'gdpPerPerson', 'small'),
+  'government-spending': showCheck(teland, 'governmentSpending', 'small'),
+  'life-expectancy': showCheck(teland, 'lifeExpectancy', 'small'),
+  'military-spending': showCheck(skarn, 'militarySpending', 'small'),
+  plausible: showCheck(teland, 'urbanShare', 'small'),
+  'population-pyramid': showPyramid(teland.fertility ?? 1.7, teland.lifeExpectancy ?? 79, 'Population pyramid', 'small'),
+  ppp: showCheck(teland, 'gdpPppPerPerson', 'small'),
+  'price-level': showCheck(kharvela, 'priceLevel', 'small'),
+  'primate-city': showCheck(marrow, 'capitalShare', 'small'),
+  'real-growth': showCheck(teland, 'growth', 'small'),
+  'replacement-fertility': showPyramid(2.1, 78, 'Level: 2.1 children', 'small'),
+  'spending-per-soldier': showCheck(teland, 'spendingPerSoldier', 'small'),
+  stretch: showCheck(teland, 'growth', 'small'),
+  unlikely: showCheck(vast, 'militaryPer1000', 'small'),
+  'urban-share': showCheck(kharvela, 'urbanShare', 'small'),
+};
+
+const terms = TERMS.map((term) => ({ ...term, art: art[term.id] }));
+const missing = Object.keys(art).filter((id) => !TERMS.some((term) => term.id === id));
+if (missing.length > 0) throw new Error(`Pictures for terms the glossary doesn't have: ${missing.join(', ')}`);
+
 const title = 'Glossary of national statistics';
+const anatomy = anatomyFigure();
 ---
 
-<Page
-  site={site}
+<Shell
   title={title}
   description="The words behind a nation’s numbers, in a sentence or two each: nominal GDP and PPP, fertility rate, density, dependency ratio, primate city and more."
   crumbs={[{ name: 'Glossary', path: '/glossary/' }]}
-  jsonld={[definedTermSet(site, { name: title, path: '/glossary/', terms })]}
+  jsonld={[definedTermSet(site, { name: title, path: '/glossary/', terms: TERMS.map((term) => ({ ...term })) })]}
 >
-  <article class="eu-prose">
-    <p class="eu-kicker">Glossary</p>
-    <h1>{title}</h1>
-    <p class="eu-lead">
+  <PageHead site={site} kicker="Glossary" title={title}>
+    <Fragment slot="lead">
       The words Stats uses, in a sentence or two each. The <a href="/guide/">guide</a> shows how they fit together; the <a href="/">checker</a> puts them to work.
-    </p>
-    <dl>
-      {
-        terms.map((term) => (
-          <>
-            <dt id={term.id}>{term.term}</dt>
-            <dd>{term.definition}</dd>
-          </>
-        ))
-      }
-    </dl>
-  </article>
-</Page>
+    </Fragment>
+    <img slot="art" src={pictureUrl(anatomy)} alt={ANATOMY_ALT} width={anatomy.width} height={anatomy.height} />
+  </PageHead>
+  <dl class="eu-terms">
+    {
+      terms.map((term) => (
+        <div class="eu-term" id={term.id}>
+          <dt>{term.term}</dt>
+          <dd>
+            {term.art && (
+              <div class="eu-term-art">
+                <a href={term.art.href}>
+                  <img src={term.art.src} alt={term.art.alt} width={term.art.width} height={term.art.height} loading="lazy" />
+                </a>
+              </div>
+            )}
+            <span>{term.definition}</span>
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+</Shell>
