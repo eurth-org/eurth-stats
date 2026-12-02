@@ -15,6 +15,12 @@ export const site = defineSite({
   description:
     'A free plausibility checker for worldbuilders: enter your nation’s population, area, GDP and more, and see how each number compares with real countries. No account needed.',
   tagline: 'Is my nation realistic?',
+  // What the About window says Stats does (HANDBOOK.md, Shell). Stats listens for no keys of
+  // its own, so there is no "keys" to list.
+  about: [
+    'Type in your nation’s numbers: population, area, GDP, life expectancy, soldiers, spending. Stats works out what follows from them, such as density and GDP per person, and shows on a range bar where each sits among real countries, with a verdict of Plausible, Stretch or Unlikely and one sentence of why.',
+    'Every box is optional: two or three are enough to begin, or press Random for a nation built on a real country’s figures. Where it matters, yours is compared with countries of similar income, population or area, as they are in the 2020s. A stretch isn’t a mistake, but it wants a reason.',
+  ],
   pages: [
     { href: '/', label: 'Checker' },
     { href: '/examples/', label: 'Examples' },

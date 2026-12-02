@@ -8,6 +8,8 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 **28 November 2026.** Version 1.1.0 is built and waiting for its door. The handbook moved from `@eurth/style` 1.1.0 to 1.11.0 after version 1.0.0 was built, and 1.1.0 brings Stats up to it: every point of the adoption issue (eurth-org/eurth-stats#1) is done. Every check passes, locally and in GitHub's CI (Lighthouse included; its deploy step is skipped until the door opens): types (`astro check` and `svelte-check`), the build, 920 tests (every verdict boundary against the snapshot, and all of the suite's checks, the "adopted" ones included), axe on all pages in both themes (also with results and an error showing, at desktop and phone width), and the smoke test in real Chrome. The launch was rehearsed: built as it will be at the door's time, tested, and `wrangler deploy --dry-run`. Nothing is deployed anywhere, as the handbook asks.
 
+**2 December 2026.** Version 1.1.1 adds Stats' own text for the About window, on `@eurth/style` 1.15.1. Checked locally: types, the build, 920 tests, axe on all pages in both themes and the smoke test in real Chrome all pass.
+
 Before picking this up again: `git pull`, `npm ci`, and read `node_modules/@eurth/style/roadmap.md` for anything the handbook has gained since 1.11.0. The nightly run updates the packages by itself, but only this repository can do the work a new rule asks for.
 
 Still to do before the door:
@@ -36,6 +38,14 @@ For Stijn to decide or pass on:
 - **Results first on a phone:** on a narrow screen the four cards of numbers come before the results; a jump link or a sticky summary would help.
 - **Wikitext for IIWiki** as a third format in the Export card: the checks as a wikitable.
 - **The pictures on written pages in the reader's theme:** they are drawn in Night, like the results card, also on the light theme.
+
+## 2 December 2026: 1.1.1, About in Stats' own words
+
+Stijn, 2 December 2026: "Can you orchestrate each tool writing its own description?" (feedback log, 9). `@eurth/style` 1.15.0 gave every page an About window, with the tool's search description standing in for what it does. Built before the door opens, so it goes live with the rest on 14 December 2026.
+
+- **About says what Stats does,** in two paragraphs of its own (`about` in `eurth.config.mjs`): what you type and what comes back, then how to begin, what your nation is compared with, and what a stretch means.
+- **No keys to list:** Stats listens for no keyboard shortcuts of its own, so `keys` is left out and About shows the suite's two (? and Esc).
+- **On `@eurth/style` 1.15.1 and `@eurth/profile` 1.1.1,** as the nightly run would have brought them.
 
 ## 28 November 2026: 1.1.0, onto the handbook of `@eurth/style` 1.11.0
 

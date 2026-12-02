@@ -12,3 +12,4 @@ Every numbered point from the reviews, and the release that did it. The releases
 | 6 | A card headed "Export", Markdown first, and the picture's downloads beside the picture in a row that begins "Download as" (issue 1) | 1.1.0 |
 | 7 | Own lines in the footer's "With thanks" (issue 1) | 1.1.0 |
 | 8 | line-md icons where something happens or changes (issue 1) | 1.1.0 |
+| 9 | About says what Stats does in its own words, and lists its own keys if it has any: "Can you orchestrate each tool writing its own description?" (Stijn, 2 December 2026) | 1.1.1 |
