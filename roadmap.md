@@ -28,6 +28,7 @@ For Stijn to decide or pass on:
 
 ## Next
 
+- **The launch holds its own door (5 December 2026).** GitHub starts scheduled runs hours late, so `launch.yml` is now scheduled every half hour from noon on 12 December to noon on 14 December, and the suite's doorkeeper (`@eurth/style` 1.16.0) lets the first run that arrives hold the door and open it at 00:00 on the minute. Nothing to do by hand on the night. Still to do once: a rehearsal, `gh workflow run launch.yml -f rehearsal=+4`, which walks the whole path with a pretend door and deploys nothing.
 - **A slimmer snapshot for the browser:** only the metrics the checks use, without sources and series names (those are for the Data page, which is built ahead of time). The checker's script is about 220 KB before compression, most of it the snapshot; Lighthouse passes as it is.
 - **Earlier eras:** the Cold War, the interwar years and the 1900s, each with its own snapshot from historical data (the Maddison Project for GDP, the UN's and Gapminder's long series for population and life expectancy). The mock-up's Era menu waits for this.
 - **A refreshed snapshot each year,** when the World Bank and the UN publish new figures: `npm run snapshot`, read the diff, commit.
